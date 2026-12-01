@@ -288,27 +288,44 @@ local function tab_hl(active)
   return active and "%#LeanTabSel#" or "%#LeanTab#"
 end
 
-local function tab_mark(b)
-  return vim.bo[b].modified and marks.modified or (pinned[b] and marks.pinned or marks.close)
+-- 同 VSCode：× 只在当前标签上显示；● 和 ◆ 始终显示。nil 表示不显示标记（占位空格）
+local function tab_mark(b, active)
+  if vim.bo[b].modified then
+    return marks.modified
+  elseif pinned[b] then
+    return marks.pinned
+  end
+  return active and marks.close or nil
 end
 
-local function tab_plain(b, name)
-  return " " .. name .. " " .. tab_mark(b) .. " "
+local function tab_plain(b, name, active)
+  return "  " .. name .. " " .. (tab_mark(b, active) or " ") .. " "
 end
 
 local function render_tab(b, name, active)
+  local mark = tab_mark(b, active)
   local text = table.concat({
     tab_hl(active),
-    "%", b, "@v:lua.LeanTabClick@ ", escape(name), " %X",
-    "%", b, "@v:lua.LeanTabMark@", tab_mark(b), " %X",
+    "%", b, "@v:lua.LeanTabClick@  ", escape(name), " %X",
+    -- 没有标记时那一格点了也是切换，免得误关看不见 × 的标签
+    "%", b, mark and "@v:lua.LeanTabMark@" or "@v:lua.LeanTabClick@", mark or " ", " %X",
   })
-  return text, vim.fn.strdisplaywidth(tab_plain(b, name))
+  return text, vim.fn.strdisplaywidth(tab_plain(b, name, active))
 end
 
 -- 边缘被截断的标签（右边缘显示开头，左边缘显示结尾）：整块点击都是切换到它
 local function render_partial(b, name, active, width, keep_tail)
-  local text = truncate(tab_plain(b, name), width, keep_tail)
+  local text = truncate(tab_plain(b, name, active), width, keep_tail)
   return table.concat({ tab_hl(active), "%", b, "@v:lua.LeanTabClick@", escape(text), "%X" })
+end
+
+-- 文件树上方的标题（同 VSCode 侧栏的 EXPLORER），最后一格对着窗口分隔线
+local function render_explorer(offset)
+  if offset == 0 then
+    return ""
+  end
+  local title = truncate(" EXPLORER", offset - 1)
+  return "%#LeanTabExplorer#" .. title .. "%#LeanTabFill# "
 end
 
 -- 多个 tabpage 时在右侧显示编号
@@ -365,7 +382,7 @@ function M.render()
     scroll_first = first
   end
 
-  local parts = { "%#LeanTabFill#", string.rep(" ", offset) }
+  local parts = { render_explorer(offset), "%#LeanTabFill#" }
   if first > 1 then
     parts[#parts + 1] = marks.more_left
   end
@@ -392,6 +409,7 @@ local function set_hl()
   api.nvim_set_hl(0, "LeanTab", { link = "TabLine", default = true })
   api.nvim_set_hl(0, "LeanTabSel", { link = "TabLineSel", default = true })
   api.nvim_set_hl(0, "LeanTabFill", { link = "TabLineFill", default = true })
+  api.nvim_set_hl(0, "LeanTabExplorer", { link = "TabLineFill", default = true })
 end
 
 -- 没有文件标签（如 dashboard）时隐藏标签栏

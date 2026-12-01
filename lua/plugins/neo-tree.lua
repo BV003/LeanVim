@@ -9,6 +9,11 @@ require("neo-tree").setup({
   use_popups_for_input = false,
   popup_border_style = "rounded",
   default_component_configs = {
+    -- 同 VSCode：细缩进线，最后一项也用 │ 而不是 └
+    indent = {
+      indent_marker = "│",
+      last_indent_marker = "│",
+    },
     icon = {
       folder_closed = "▸",
       folder_open = "▾",
@@ -18,7 +23,8 @@ require("neo-tree").setup({
     git_status = {
       symbols = {
         added = "A", modified = "M", deleted = "D", renamed = "R",
-        untracked = "?", ignored = "◌", unstaged = "U", staged = "S", conflict = "!",
+        -- 同 VSCode：每个文件只标一个字母，不区分暂存与否；被忽略的文件只变灰
+        untracked = "U", ignored = "", unstaged = "", staged = "", conflict = "!",
       },
     },
   },
@@ -37,6 +43,17 @@ require("neo-tree").setup({
     -- 有全局递归 watcher 时改由 User FsChanged 驱动，避免两套监听
     use_libuv_file_watcher = not require("config.watch").supported,
     hijack_netrw_behavior = "open_current",
+    components = {
+      -- 同 VSCode：根节点只显示项目文件夹名，大写
+      name = function(config, node, state)
+        local result = require("neo-tree.sources.common.components").name(config, node, state)
+        if node:get_depth() == 1 and node.type == "directory" then
+          local folder = vim.fn.fnamemodify(node.path, ":t")
+          result.text = (folder ~= "" and folder or node.name):upper()
+        end
+        return result
+      end,
+    },
     filtered_items = {
       hide_dotfiles = false,
       hide_gitignored = false,
