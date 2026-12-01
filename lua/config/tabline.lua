@@ -298,19 +298,26 @@ local function tab_mark(b, active)
   return active and marks.close or nil
 end
 
+-- 标签的两段文字：文件名段、标记段（无标记时为空格）。算宽度和渲染都从这里取，保证两者一致
+local function tab_parts(b, name, active)
+  local mark = tab_mark(b, active)
+  return "  " .. name .. " ", (mark or " ") .. " ", mark ~= nil
+end
+
 local function tab_plain(b, name, active)
-  return "  " .. name .. " " .. (tab_mark(b, active) or " ") .. " "
+  local head, tail = tab_parts(b, name, active)
+  return head .. tail
 end
 
 local function render_tab(b, name, active)
-  local mark = tab_mark(b, active)
+  local head, tail, has_mark = tab_parts(b, name, active)
   local text = table.concat({
     tab_hl(active),
-    "%", b, "@v:lua.LeanTabClick@  ", escape(name), " %X",
+    "%", b, "@v:lua.LeanTabClick@", escape(head), "%X",
     -- 没有标记时那一格点了也是切换，免得误关看不见 × 的标签
-    "%", b, mark and "@v:lua.LeanTabMark@" or "@v:lua.LeanTabClick@", mark or " ", " %X",
+    "%", b, has_mark and "@v:lua.LeanTabMark@" or "@v:lua.LeanTabClick@", tail, "%X",
   })
-  return text, vim.fn.strdisplaywidth(tab_plain(b, name, active))
+  return text, vim.fn.strdisplaywidth(head .. tail)
 end
 
 -- 边缘被截断的标签（右边缘显示开头，左边缘显示结尾）：整块点击都是切换到它
@@ -334,11 +341,13 @@ local function render_tabpages()
   if n <= 1 then
     return "", 0
   end
-  local cur, parts = vim.fn.tabpagenr(), {}
+  local cur, parts, width = vim.fn.tabpagenr(), {}, 0
   for i = 1, n do
-    parts[i] = (i == cur and "%#LeanTabSel#" or "%#LeanTab#") .. "%" .. i .. "T " .. i .. " %T"
+    local label = " " .. i .. " "
+    parts[i] = tab_hl(i == cur) .. "%" .. i .. "T" .. label .. "%T"
+    width = width + #label
   end
-  return table.concat(parts), n * 3
+  return table.concat(parts), width
 end
 
 function M.render()

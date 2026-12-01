@@ -5,6 +5,7 @@ require("config.keymaps")
 require("config.autocmds")
 require("config.watch")
 require("config.tabline")
+require("config.colors")
 
 require("plugins.kanagawa")
 require("plugins.lualine")

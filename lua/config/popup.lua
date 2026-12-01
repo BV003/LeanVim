@@ -19,7 +19,8 @@ function M.show(name, items)
   vim.cmd("silent! aunmenu " .. menu)
   for i, item in ipairs(items) do
     actions[name][i] = item[2]
-    local label = item[1]:gsub("[ .\\]", "\\%0")
+    -- 空格、点、反斜杠要转义；& 是菜单快捷键标记，要写成 && 才显示为 &
+    local label = item[1]:gsub("[ .\\]", "\\%0"):gsub("&", "&&")
     vim.cmd(("anoremenu %s.%s <Cmd>lua require('config.popup').run(%q, %d)<CR>"):format(menu, label, name, i))
   end
   vim.cmd.popup({ menu, bang = true })

@@ -19,7 +19,8 @@ local handle, poll, root
 local pending, self_writes = {}, {}
 local scheduled, last_flush = false, 0
 
-local function checktime()
+-- 命令行窗口里不能 checktime
+function M.checktime()
   if vim.fn.getcmdwintype() == "" then
     pcall(vim.cmd.checktime)
   end
@@ -46,7 +47,7 @@ local function flush()
     return
   end
 
-  checktime()
+  M.checktime()
   vim.api.nvim_exec_autocmds("User", {
     pattern = "FsChanged",
     modeline = false,
@@ -93,7 +94,7 @@ function M.start(dir)
 
   if not M.supported then
     poll = uv.new_timer()
-    poll:start(1000, 1000, vim.schedule_wrap(checktime))
+    poll:start(1000, 1000, vim.schedule_wrap(M.checktime))
     return
   end
 

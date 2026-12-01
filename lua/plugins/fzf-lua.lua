@@ -26,7 +26,7 @@ local function list_projects()
       table.insert(projects, vim.fn.fnamemodify((dir:gsub("/$", "")), ":~"))
     end
   end
-  table.insert(projects, "~/.config/nvim")
+  table.insert(projects, vim.fn.fnamemodify(vim.fn.stdpath("config"), ":~"))
   vim.list_extend(projects, config.projects or {})
   return projects
 end

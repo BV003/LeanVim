@@ -44,7 +44,8 @@ require("neo-tree").setup({
     use_libuv_file_watcher = not require("config.watch").supported,
     hijack_netrw_behavior = "open_current",
     components = {
-      -- 同 VSCode：根节点只显示项目文件夹名，大写
+      -- 同 VSCode：根节点只显示项目文件夹名，大写（会盖掉按名称排序时根节点后的 ▲/▼）。
+      -- 借用的 common.components 不是 neo-tree 的公开接口，升级后文件名显示异常先检查这里。
       name = function(config, node, state)
         local result = require("neo-tree.sources.common.components").name(config, node, state)
         if node:get_depth() == 1 and node.type == "directory" then

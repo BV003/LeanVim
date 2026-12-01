@@ -33,6 +33,9 @@ Leader is `Space`.
 | `Space q` | Close window |
 | `Space \|` / `Space -` | Split left/right, top/bottom |
 | `Ctrl h/j/k/l` | Move between windows |
+| `Shift h` / `Shift l` | Previous / next tab |
+| `Space x` | Close tab |
+| `Space z` | Toggle word wrap |
 
 Right-click in the file tree to create, rename, copy path, or delete.
 

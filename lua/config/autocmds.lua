@@ -1,13 +1,10 @@
 local autocmd = vim.api.nvim_create_autocmd
 local group = vim.api.nvim_create_augroup("user_config", { clear = true })
 
+-- 兜底检查外部修改：watch.lua 不监听 home 和根目录（如从 ~ 启动、还没切项目时）
 autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
   group = group,
-  callback = function()
-    if vim.fn.getcmdwintype() == "" then
-      vim.cmd("checktime")
-    end
-  end,
+  callback = require("config.watch").checktime,
 })
 
 -- 外部修改（同 VSCode）：无未保存修改 → 静默重载；
