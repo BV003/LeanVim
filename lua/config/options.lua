@@ -2,6 +2,7 @@ local opt = vim.opt
 
 opt.number = true
 opt.relativenumber = true
+opt.numberwidth = 3 -- 行号栏最少 3 列（2 位数 + 空格），行数多时自动加宽
 opt.cursorline = true
 opt.signcolumn = "yes"
 

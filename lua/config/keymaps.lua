@@ -33,3 +33,15 @@ map("n", "<leader>z", function()
   vim.wo.wrap = not vim.wo.wrap
   vim.notify("Word wrap " .. (vim.wo.wrap and "on" or "off"))
 end, { desc = "Toggle word wrap" })
+
+-- 同 VSCode：底部状态栏固定，拖动它不会把命令行拉高（窗口分隔线照常可拖）
+local on_statusline = false
+map({ "n", "i", "x" }, "<LeftMouse>", function()
+  on_statusline = vim.o.laststatus == 3 and vim.fn.getmousepos().screenrow == vim.o.lines - vim.o.cmdheight
+  return on_statusline and "" or "<LeftMouse>"
+end, { expr = true, desc = "Click (status bar is fixed)" })
+for _, key in ipairs({ "<LeftDrag>", "<LeftRelease>" }) do
+  map({ "n", "i", "x" }, key, function()
+    return on_statusline and "" or key
+  end, { expr = true, desc = "Drag (status bar is fixed)" })
+end
