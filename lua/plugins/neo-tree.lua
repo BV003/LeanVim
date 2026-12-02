@@ -98,8 +98,18 @@ end, { desc = "File tree" })
 vim.api.nvim_create_autocmd("User", {
   group = vim.api.nvim_create_augroup("user_neotree_fs", { clear = true }),
   pattern = "FsChanged",
-  callback = function()
-    -- 只刷新当前 tab 中可见的树；refresh 会同时重算 git 状态
+  callback = function(args)
+    -- 只刷新当前 tab 中可见的树；refresh 只重算树根所在仓库的 git 状态
     require("neo-tree.sources.manager").refresh("filesystem")
+    -- 嵌套仓库（如子模块）的状态只在首次展开时算一次，要按改动的文件单独重算。
+    -- 同 neo-tree 自带 watcher 的做法（filesystem/init.lua 的 FS_EVENT）；用的是非公开的 neo-tree.git，升级后先检查这里。
+    local git, seen = require("neo-tree.git"), {}
+    for _, file in ipairs(args.data.files) do
+      local repo = git.find_existing_worktree(file)
+      if repo and not seen[repo] then
+        seen[repo] = true
+        git.status_async(repo, nil, require("neo-tree").config.git_status_async_options) -- 传文件路径不会更新
+      end
+    end
   end,
 })
